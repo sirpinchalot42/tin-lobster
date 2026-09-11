@@ -15,16 +15,20 @@ Tin Lobster documentation uses three main manuals plus small how-tos.
 
 ## Reference
 
-- [Testing](reference/testing.md) — release / disposable VM matrix
-- [Upstream watch](reference/upstream-watch.md) — stay aligned with OpenClaw docs/releases
-- [SECURITY.md](../SECURITY.md) — project security policy (root)
-- [README.md](../README.md) — product overview & bootstrap flags
-- [CHANGELOG.md](../CHANGELOG.md) — releases
-- [CONTRIBUTING.md](../CONTRIBUTING.md) — how to help
+| Doc | Purpose |
+|-----|---------|
+| [Architecture picture](reference/tin-lobster-architecture.html) | Non-technical nested diagram (open in browser) |
+| [Architecture notes](reference/tin-lobster-architecture.md) | Prose + Mermaid companion |
+| [Testing](reference/testing.md) | Release / disposable VM matrix |
+| [Upstream watch](reference/upstream-watch.md) | Stay aligned with OpenClaw docs/releases |
+| [SECURITY.md](../SECURITY.md) | Project security policy (root) |
+| [README.md](../README.md) | Product overview & bootstrap flags |
+| [CHANGELOG.md](../CHANGELOG.md) | Releases |
+| [CONTRIBUTING.md](../CONTRIBUTING.md) | How to help |
 
 ## Reading order
 
 1. README (what it is)
-2. Design guide (how it fits together)
+2. Design guide (how it fits together) — includes architecture picture link
 3. User manual (do the install)
 4. Admin guide (keep it healthy / fix it)

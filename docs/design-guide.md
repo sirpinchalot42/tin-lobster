@@ -39,6 +39,11 @@ Your devices (laptop / phone)
                     -> chat apps / Control UI
 ```
 
+**Picture for non-technical readers:** open
+[tin-lobster-architecture.html](reference/tin-lobster-architecture.html)
+in a browser (nested “house” diagram). Companion notes:
+[tin-lobster-architecture.md](reference/tin-lobster-architecture.md).
+
 ## Two users, one machine
 
 | Role | Who | Can sudo | SSH login | Purpose |

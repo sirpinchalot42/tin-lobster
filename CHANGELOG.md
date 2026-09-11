@@ -7,6 +7,10 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Added
+
+- Beginner architecture picture: `docs/reference/tin-lobster-architecture.html` (+ Mermaid/prose companion)
+
 ### Changed
 
 - OpenClaw **2.x / 2026.8** alignment pass for public-ready docs:
