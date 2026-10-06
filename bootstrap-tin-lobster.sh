@@ -511,6 +511,25 @@ confirm_preflight() {
   [[ "$answer" == "TIN LOBSTER" ]] || die "Preflight confirmation failed; no changes made"
 }
 
+# rkhunter postinst hangs on interactive debconf without preseeding (lab stamp 2026-09-17).
+preseed_rkhunter_debconf() {
+  if [[ "$DRY_RUN" == "1" ]]; then
+    log "Would preseed rkhunter debconf for non-interactive apt"
+    return 0
+  fi
+  if ! command -v debconf-set-selections >/dev/null 2>&1; then
+    return 0
+  fi
+  # Avoid blocking package installs on fresh hosts / appliance stamps.
+  debconf-set-selections <<'DEBCONF' || true
+rkhunter rkhunter/apt_autogen boolean true
+rkhunter rkhunter/cron_daily_run boolean false
+rkhunter rkhunter/cron_db_update boolean false
+postfix postfix/main_mailer_type select No configuration
+postfix postfix/mailname string localhost
+DEBCONF
+}
+
 install_base_packages() {
   log "Updating package index..."
   run apt-get update -y -q
@@ -582,6 +601,8 @@ install_base_packages() {
     fi
   fi
 
+  preseed_rkhunter_debconf
+
   log "Installing packages — takes 3-5 minutes on a fresh host, please wait..."
   if [[ "$DRY_RUN" == "1" ]]; then
     run apt-get install -y "${packages[@]}"
@@ -623,10 +644,9 @@ ensure_git_installed() {
   log "git available: $(git --version | head -n1)"
 }
 
-# OpenClaw Node release contract (docs + node-version.mjs as of 2026-08):
-#   supported floors: 22.22.3+, 24.15.0+, 25.9.0+
-#   Node 26+ is recommended/supported as major > 25
-#   Node 23 is explicitly unsupported
+# OpenClaw Node release contract (per `npm view openclaw@2026.9.4 engines` as of 2026-09):
+#   supported floors: 24.16.0+ (<25), 26.1.0+
+#   Node 22.x, 23.x, and 25.x are unsupported
 openclaw_node_version_supported() {
   local raw="${1:-}"
   local major minor patch
@@ -640,27 +660,23 @@ EOF
   patch="${patch:-0}"
 
   case "$major" in
-    22)
-      [[ "$minor" -gt 22 ]] && return 0
-      [[ "$minor" -eq 22 && "$patch" -ge 3 ]] && return 0
-      return 1
-      ;;
-    23)
-      return 1
-      ;;
     24)
-      [[ "$minor" -gt 15 ]] && return 0
-      [[ "$minor" -eq 15 && "$patch" -ge 0 ]] && return 0
+      [[ "$minor" -gt 16 ]] && return 0
+      [[ "$minor" -eq 16 && "$patch" -ge 0 ]] && return 0
       return 1
       ;;
     25)
-      [[ "$minor" -gt 9 ]] && return 0
-      [[ "$minor" -eq 9 && "$patch" -ge 0 ]] && return 0
+      return 1
+      ;;
+    26)
+      [[ "$minor" -gt 1 ]] && return 0
+      [[ "$minor" -eq 1 && "$patch" -ge 0 ]] && return 0
       return 1
       ;;
     *)
-      # OpenClaw treats majors above the highest documented floor as supported.
-      [[ "$major" -gt 25 ]] && return 0
+      # OpenClaw treats majors above the highest documented floor as supported;
+      # anything below 24 (including the former 22.x floor) is no longer supported.
+      [[ "$major" -gt 26 ]] && return 0
       return 1
       ;;
   esac
@@ -682,8 +698,8 @@ npm_supports_allow_scripts_flag() {
   return 1
 }
 
-install_node_22() {
-  log "Installing a supported Node.js runtime for OpenClaw (NodeSource 22.x line)"
+install_node_24() {
+  log "Installing a supported Node.js runtime for OpenClaw (NodeSource 24.x line)"
   if command -v node >/dev/null 2>&1; then
     local current
     current="$(node --version)"
@@ -696,21 +712,21 @@ install_node_22() {
       fi
       return 0
     fi
-    warn "Existing Node.js ${current} is outside OpenClaw's supported floors; installing NodeSource 22.x"
+    warn "Existing Node.js ${current} is outside OpenClaw's supported floors; installing NodeSource 24.x"
   fi
 
   if [[ "$DRY_RUN" == "1" ]]; then
-    log "Would install NodeSource Node.js 22 repository and enforce OpenClaw floors"
+    log "Would install NodeSource Node.js 24 repository and enforce OpenClaw floors"
     return 0
   fi
 
   log "Adding NodeSource repository..."
-  curl -fsSL https://deb.nodesource.com/setup_22.x -o /tmp/tin-lobster-nodesource.sh
+  curl -fsSL https://deb.nodesource.com/setup_24.x -o /tmp/tin-lobster-nodesource.sh
   if ! bash /tmp/tin-lobster-nodesource.sh > /tmp/tin-lobster-nodesource.log 2>&1; then
     die "NodeSource setup failed. Details in /tmp/tin-lobster-nodesource.log"
   fi
   rm -f /tmp/tin-lobster-nodesource.sh
-  log "Installing Node.js 22..."
+  log "Installing Node.js 24..."
   if ! apt-get install -y \
       -o Dpkg::Options::="--force-confdef" \
       -o Dpkg::Options::="--force-confold" \
@@ -721,10 +737,10 @@ install_node_22() {
   local installed
   installed="$(node --version)"
   if ! openclaw_node_version_supported "$installed"; then
-    die "Node.js ${installed} is not in OpenClaw's supported set (need 22.22.3+, 24.15+, 25.9+, or 26+; Node 23 unsupported)"
+    die "Node.js ${installed} is not in OpenClaw's supported set (need 24.16+ or 26.1+; Node 22, 23, and 25 unsupported)"
   fi
-  log "Node.js ${installed} OK for OpenClaw (22.22.3+ / 24.15+ / 25.9+ / 26+; 23 unsupported)"
-  log "OpenClaw currently recommends Node 26 when practical; Tin Lobster defaults to the Node 22 LTS line."
+  log "Node.js ${installed} OK for OpenClaw (24.16+ / 26.1+; 22, 23, and 25 unsupported)"
+  log "OpenClaw currently recommends Node 26 when practical; Tin Lobster defaults to the Node 24 LTS line."
   log "Upgrading npm to latest..."
   npm install -g npm@latest > /tmp/tin-lobster-npm-upgrade.log 2>&1 || log "WARN: npm upgrade failed (non-fatal)"
 }
@@ -1669,7 +1685,7 @@ main() {
   install_base_packages
   remove_unnecessary_packages
   disable_unused_services
-  install_node_22
+  install_node_24
   create_bot_user
   lock_root_account
   install_tailscale_if_requested

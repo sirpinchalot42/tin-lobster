@@ -217,7 +217,7 @@ multiplayer/cloud placement.
 | Concern | Tin Lobster | OpenClaw |
 |---------|-------------|----------|
 | OS user split, UFW, SSH profiles | yes | n/a |
-| Node runtime floors | enforces supported set | requires 22.22.3+ / 24.15+ / 25.9+ (26 recommended; 23 unsupported) |
+| Node runtime floors | enforces supported set | requires 24.16+ / 26.1+ (26 recommended; 22, 23, 25 unsupported) |
 | CLI install | `npm install -g openclaw@latest` (+ `--allow-scripts=openclaw` when npm needs it) | same contract in install docs |
 | First-run brain setup | points you here | `openclaw onboard --install-daemon` |
 | First conversation surface | documents | Control UI via `openclaw dashboard` (chat-first in 2.x) |

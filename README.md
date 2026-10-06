@@ -55,12 +55,28 @@ homelab research project.
 
 ## What This Is
 
+Tin Lobster is infrastructure under OpenClaw — a secure **shell** around the helper,
+not the helper itself.
+
+### How the pieces fit
+
+![Tin Lobster architecture — nested house diagram](docs/reference/tin-lobster-architecture.svg)
+
+*Your devices → private path (home LAN or Tailscale) → Ubuntu VM hardened by Tin Lobster → you (admin) + bot user → OpenClaw (gateway closed by default) → chat apps only with your permission.*
+
+The picture above is the **README embed** (renders on GitHub). Hosted “source” links to `.html` files show code — they do **not** run the page.
+
+- **Legend + plain English + Mermaid flow:** [docs/reference/tin-lobster-architecture.md](docs/reference/tin-lobster-architecture.md)  
+- **Full standalone page** (download or open the file locally in a browser — not via the repo file viewer): [docs/reference/tin-lobster-architecture.html](docs/reference/tin-lobster-architecture.html)
+
+### What ships in the shell
+
 Tin Lobster is infrastructure under OpenClaw:
 
 - Ubuntu 24.04 LTS / 26.04 LTS baseline
 - non-root OpenClaw runtime user
 - `git` installed for day-two clones and updates
-- supported Node.js for OpenClaw (NodeSource **22.x** line; enforces OpenClaw floors: 22.22.3+ / 24.15+ / 25.9+ / 26+; Node 23 refused)
+- supported Node.js for OpenClaw (NodeSource **24.x** line; enforces OpenClaw floors: 24.16+ / 26.1+; Node 22, 23, and 25 refused)
 - user-global OpenClaw CLI install (`openclaw@latest`, with npm lifecycle allow when required)
 - UFW firewall
 - fail2ban
@@ -133,6 +149,7 @@ Clone the product, then run the setup wizard. Most people only need this:
 
 ```bash
 # 1) Get Tin Lobster
+# Public GitHub export (when published):
 git clone https://github.com/sirpinchalot42/tin-lobster.git tin-lobster
 cd tin-lobster
 
@@ -405,3 +422,4 @@ Charging for **support, workshops, or events** is separate from this software
 license and is allowed.
 
 See [`LICENSE`](LICENSE) for the full text.
+

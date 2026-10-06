@@ -7,11 +7,34 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [Unreleased]
 
+### Changed
+
+- Docs: clarify architecture HTML is open-locally (git host source view shows code); SVG remains the README embed
+
 ### Added
+
+- Docs: embed Tin Lobster architecture SVG on README + design guide (HTML kept for full page)
+
+- Factory: copy **this checkout** to guest for bootstrap by default (not stale public git)
+
+- Factory: default path runs Tin Lobster bootstrap on the guest after stamp (`--skip-bootstrap` to opt out)
+
+- Factory: avoid /etc/os-release NAME clobbering VM name (use VM_NAME)
+
+- Factory: comment out accidental bare `main` token in proxmox-factory.sh
+
+- Factory: fix corrupted default CLOUDIMG path in proxmox-factory.sh
+
+- Factory: single `factory/proxmox-factory.sh` (host prep + stamp/re-stamp); removed split host-prep/stamp scripts
+
+- Bootstrap: non-interactive rkhunter debconf preseeding
+- Separate companion `factory/` with single `proxmox-factory.sh` — optional Proxmox appliance floor, **not** core Tin Lobster design
 
 - Beginner architecture picture: `docs/reference/tin-lobster-architecture.html` (+ Mermaid/prose companion)
 
 ### Changed
+
+- OpenClaw Node floor: default NodeSource **24.x** (OpenClaw 2026.9 needs ≥24.16)
 
 - OpenClaw **2.x / 2026.8** alignment pass for public-ready docs:
   - README lead-in: what OpenClaw is, why run one, why Tin Lobster exists

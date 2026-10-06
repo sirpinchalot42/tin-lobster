@@ -1,0 +1,74 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!-- Extracted for README embed (GitHub). Full page: tin-lobster-architecture.html -->
+<svg viewBox="0 0 880 620" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Tin Lobster architecture diagram">
+      <title>Tin Lobster — how the pieces fit</title>
+      <defs>
+        <marker id="arrow" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="8" markerHeight="8" orient="auto-start-reverse">
+          <path d="M 0 0 L 10 5 L 0 10 z" fill="#64748b" />
+        </marker>
+      </defs>
+
+      <!-- connectors behind -->
+      <path d="M 160 95 L 160 145" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 440 95 L 440 145" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 720 95 L 720 145" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 440 185 L 440 215" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 250 470 L 250 505" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 250 545 L 250 560" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 250 580 L 400 580" stroke="#64748b" stroke-width="2" fill="none" marker-end="url(#arrow)" />
+      <path d="M 560 580 L 700 95" stroke="#64748b" stroke-width="2" fill="none" stroke-dasharray="5 4" marker-end="url(#arrow)" />
+
+      <!-- YOU row -->
+      <rect x="40" y="24" width="240" height="70" rx="12" fill="#fde68a" stroke="#64748b" />
+      <text x="160" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#172033">Your laptop</text>
+      <text x="160" y="74" text-anchor="middle" font-size="12" fill="#5b6475">browser / terminal</text>
+
+      <rect x="320" y="24" width="240" height="70" rx="12" fill="#fde68a" stroke="#64748b" />
+      <text x="440" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#172033">Your phone</text>
+      <text x="440" y="74" text-anchor="middle" font-size="12" fill="#5b6475">chat apps</text>
+
+      <rect x="600" y="24" width="240" height="70" rx="12" fill="#fde68a" stroke="#64748b" />
+      <text x="720" y="52" text-anchor="middle" font-size="15" font-weight="700" fill="#172033">Chat apps</text>
+      <text x="720" y="74" text-anchor="middle" font-size="12" fill="#5b6475">Telegram, Discord, …</text>
+
+      <!-- Private path -->
+      <rect x="40" y="145" width="800" height="40" rx="10" fill="#bfdbfe" stroke="#64748b" />
+      <text x="440" y="171" text-anchor="middle" font-size="14" font-weight="700" fill="#172033">Private path — home network  ·  or Tailscale (recommended for remote)</text>
+
+      <!-- Physical / host computer -->
+      <rect x="40" y="215" width="800" height="370" rx="16" fill="#e2e8f0" stroke="#64748b" stroke-width="1.5" />
+      <text x="56" y="242" font-size="13" font-weight="700" fill="#172033">Your computer / mini-PC / cloud box (the hardware)</text>
+      <text x="56" y="262" font-size="12" fill="#5b6475">Often a hypervisor host — VirtualBox, Proxmox, Hyper-V, cloud VM, …</text>
+
+      <!-- Ubuntu VM = Tin Lobster -->
+      <rect x="60" y="280" width="760" height="285" rx="14" fill="#fed7aa" stroke="#64748b" stroke-width="1.5" />
+      <text x="76" y="308" font-size="15" font-weight="700" fill="#172033">Ubuntu VM — Tin Lobster shell 🦞</text>
+      <text x="76" y="328" font-size="12" fill="#5b6475">Hardened “house”: firewall, updates, safe defaults. One helper appliance per VM.</text>
+
+      <!-- Admin user -->
+      <rect x="80" y="350" width="280" height="100" rx="12" fill="#bfdbfe" stroke="#64748b" />
+      <text x="220" y="380" text-anchor="middle" font-size="14" font-weight="700" fill="#172033">You (admin user)</text>
+      <text x="220" y="402" text-anchor="middle" font-size="12" fill="#5b6475">SSH + sudo</text>
+      <text x="220" y="422" text-anchor="middle" font-size="12" fill="#5b6475">manage the machine</text>
+
+      <!-- Bot user -->
+      <rect x="400" y="350" width="400" height="195" rx="12" fill="#bbf7d0" stroke="#64748b" />
+      <text x="600" y="378" text-anchor="middle" font-size="14" font-weight="700" fill="#172033">Bot user (default name: lobster)</text>
+      <text x="600" y="398" text-anchor="middle" font-size="12" fill="#5b6475">no sudo · no SSH login · runs the helper only</text>
+
+      <!-- OpenClaw inside bot -->
+      <rect x="420" y="415" width="360" height="110" rx="10" fill="#c7d2fe" stroke="#64748b" />
+      <text x="600" y="445" text-anchor="middle" font-size="14" font-weight="700" fill="#172033">OpenClaw — your AI helper</text>
+      <text x="600" y="467" text-anchor="middle" font-size="12" fill="#5b6475">brain · memory · tools</text>
+      <text x="600" y="489" text-anchor="middle" font-size="12" fill="#5b6475">gateway on loopback (not open to the internet)</text>
+      <text x="600" y="509" text-anchor="middle" font-size="12" fill="#5b6475">talks to chat apps with your permission</text>
+
+      <!-- arrow labels -->
+      <text x="250" y="500" text-anchor="middle" font-size="11" fill="#5b6475">sudo -iu lobster</text>
+      <text x="330" y="572" font-size="11" fill="#5b6475">you step into the bot account</text>
+      <text x="620" y="600" font-size="11" fill="#5b6475">dashed: messages to/from apps (not a public open door)</text>
+
+      <!-- bottom note strip -->
+      <rect x="80" y="560" width="200" height="40" rx="8" fill="#f1f5f9" stroke="#64748b" />
+      <text x="180" y="585" text-anchor="middle" font-size="12" fill="#172033">reach bot as admin</text>
+    </svg>

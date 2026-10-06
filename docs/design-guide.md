@@ -39,10 +39,14 @@ Your devices (laptop / phone)
                     -> chat apps / Control UI
 ```
 
-**Picture for non-technical readers:** open
-[tin-lobster-architecture.html](reference/tin-lobster-architecture.html)
-in a browser (nested “house” diagram). Companion notes:
-[tin-lobster-architecture.md](reference/tin-lobster-architecture.md).
+**Picture for non-technical readers:**
+
+![Tin Lobster architecture — nested house diagram](reference/tin-lobster-architecture.svg)
+
+- Companion notes + Mermaid: [tin-lobster-architecture.md](reference/tin-lobster-architecture.md)
+- Standalone HTML page (open the **file** in a browser after clone/download — repo “source” view will not render it): [tin-lobster-architecture.html](reference/tin-lobster-architecture.html)
+
+Also shown on the root [README](../README.md#how-the-pieces-fit).
 
 ## Two users, one machine
 
@@ -117,15 +121,15 @@ It does pin **host expectations** to OpenClaw's published install contract:
 - first-run: `openclaw onboard --install-daemon`
 - day-two: prefer `openclaw update` over ad-hoc `npm update`
 
-When OpenClaw changes that contract, update bootstrap + docs via a small PR —
-do not let workshop day be the first test.
+When OpenClaw changes that contract, update bootstrap + docs via a small
+PR — do not let workshop day be the first test.
 
 ## What stays out of this repo
 
 - personal bot memory and owner notes
-- private hostnames, internal URLs, or lab-only inventory
+- private hostnames and internal-only URLs
 - real API keys, tokens, backups
-- private club ops / mailing lists
+- club ops / mailing lists
 
 ## Related
 

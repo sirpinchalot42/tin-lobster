@@ -84,7 +84,7 @@ If any answer is yes → GitHub issue → small PR. No drive-by rewrites.
 
 ## Product rules that reduce thrash
 
-1. **This public repo is the product surface** contributors should use (issues/PRs here).
+1. Work from a clean `main` checkout; keep public docs honest before release.
 2. Tin Lobster configures the **host**, not OpenClaw channel/model secrets.
 3. Prefer linking official OpenClaw docs over copying long upstream prose.
 4. Teach **OpenClaw’s own** doctor/audit/update tools; host scripts stay complementary.
