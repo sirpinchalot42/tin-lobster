@@ -76,7 +76,7 @@ Tin Lobster is infrastructure under OpenClaw:
 - Ubuntu 24.04 LTS / 26.04 LTS baseline
 - non-root OpenClaw runtime user
 - `git` installed for day-two clones and updates
-- supported Node.js for OpenClaw (NodeSource **24.x** line; enforces OpenClaw floors: 24.16+ / 26.1+; Node 22, 23, and 25 refused)
+- supported Node.js for OpenClaw (NodeSource **24.x** line; **admission** floors: 24.16+ / 26.1+; Node 22, 23, and 25 refused; **recommended security** floors: 24.24.0+ / 26.15.1+ — warn if below; see https://docs.openclaw.ai/install/node)
 - user-global OpenClaw CLI install (`openclaw@latest`, with npm lifecycle allow when required)
 - UFW firewall
 - fail2ban
@@ -285,6 +285,12 @@ Run OpenClaw onboarding (this is where model/provider/channel secrets belong):
 sudo -iu lobster
 openclaw onboard --install-daemon
 ```
+
+`openclaw onboard --install-daemon` takes the **classic** path and installs the
+background gateway service — the usual server/VM choice. Fresh installs may also
+offer **Quick start** (detect provider → dashboard); use classic/`--install-daemon`
+when you want the full daemon install in one step. See
+https://docs.openclaw.ai/start/onboarding
 
 That guided flow configures auth/models (including local options like Ollama),
 gateway settings, optional channels, and can install the gateway service.

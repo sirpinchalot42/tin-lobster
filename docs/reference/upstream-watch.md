@@ -8,9 +8,9 @@ installs yesterday’s Node/npm/security contract.
 
 | Signal | Where | Why it matters |
 |--------|--------|----------------|
-| Node engines / recommended runtime | [Install](https://docs.openclaw.ai/install), [Getting started](https://docs.openclaw.ai/start/getting-started), GitHub `node-version.mjs` | Bootstrap NodeSource line + version gates |
+| Node engines / recommended runtime | [Node.js](https://docs.openclaw.ai/install/node), [Install](https://docs.openclaw.ai/install), GitHub `node-version.mjs` | Admission floors + **security recommended** floors + NodeSource line |
 | npm / pnpm / bun install flags | Install docs | `--allow-scripts=openclaw`, lifecycle script policy |
-| First-run command | Getting started / wizard | Still `openclaw onboard --install-daemon`? |
+| First-run command | [Onboarding](https://docs.openclaw.ai/start/onboarding), getting started | Still `openclaw onboard` / `--install-daemon` classic? Quick start changed? |
 | Control UI / dashboard | [Control UI](https://docs.openclaw.ai/web/control-ui), getting started | Still `openclaw dashboard` for first chat? |
 | Update path | [Updating](https://docs.openclaw.ai/install/updating) | Prefer `openclaw update` vs manual npm |
 | Doctor / migrations | CLI doctor docs, release notes | `doctor --fix`, breaking route migrations |
@@ -18,7 +18,7 @@ installs yesterday’s Node/npm/security contract.
 | Memory / embeddings | [Memory search](https://docs.openclaw.ai/concepts/memory-search), [llama.cpp](https://docs.openclaw.ai/plugins/llama-cpp) | Chat provider ≠ embeddings; local managed path |
 | Cloud sessions (optional) | [Cloud sessions](https://docs.openclaw.ai/gateway/cloud-sessions) | Docs ceiling only; not bootstrap |
 | Backup CLI | Backup / updating docs | `backup create --verify`, pre-update backups |
-| Release version | npm `openclaw`, GitHub releases / [2026.8.1 notes](https://docs.openclaw.ai/releases/2026.8.1) | Workshop pin vs latest; OpenClaw 2.x line |
+| Release version | npm `openclaw`, GitHub releases / docs releases hub | Workshop pin vs latest; OpenClaw 2.x line (e.g. 2026.12.x) |
 
 ## Cadence
 
@@ -41,7 +41,7 @@ Run from a clean checkout of Tin Lobster `main`:
    - https://docs.openclaw.ai/install/updating
    - https://docs.openclaw.ai/gateway/security
    - https://docs.openclaw.ai/gateway/security/exposure-runbook
-   - latest release notes (e.g. OpenClaw 2.0 / `2026.8.1`)
+   - latest release notes + https://docs.openclaw.ai/install/node (security floors)
    - https://docs.openclaw.ai/concepts/memory-search (embeddings)
 2. Spot-check GitHub `openclaw/openclaw`:
    - `package.json` `version` + `engines`
@@ -65,7 +65,7 @@ Run from a clean checkout of Tin Lobster `main`:
 npm view openclaw version engines
 
 # Local docs touchpoints (from tin-lobster checkout)
-grep -nE 'Node\\.js|allow-scripts|openclaw update|security audit|22\\.22|onboard --install-daemon' \
+grep -nE 'Node\\.js|allow-scripts|openclaw update|security audit|24\\.16|24\\.24|26\\.15|onboard --install-daemon' \
   bootstrap-tin-lobster.sh docs/user-manual.md docs/admin-guide.md \
   scripts/first-run-checklist.sh README.md SECURITY.md
 ```
@@ -73,18 +73,19 @@ grep -nE 'Node\\.js|allow-scripts|openclaw update|security audit|22\\.22|onboard
 Then open the five OpenClaw URLs above and ask only:
 
 1. Did the **install one-liner** change?
-2. Did the **Node floor** change?
-3. Did the **update** command change?
-4. Did the **security ritual** change?
-5. Did **onboard** still install the daemon the same way?
-6. Did **memory/embeddings** defaults or local setup change?
-7. Did **Control UI / dashboard** first-chat path change?
+2. Did the **Node admission floor** change (24.16 / 26.1)?
+3. Did the **Node security recommended floors** change (24.24 / 26.15.1)?
+4. Did the **update** command change?
+5. Did the **security ritual** change (`security audit`, pairing, exposure)?
+6. Did **onboard** still install the daemon the same way (classic vs Quick start)?
+7. Did **memory/embeddings** defaults or local setup change?
+8. Did **Control UI / dashboard** first-chat path change?
 
 If any answer is yes → GitHub issue → small PR. No drive-by rewrites.
 
 ## Product rules that reduce thrash
 
-1. Work from a clean `main` checkout; keep public docs honest before release.
+1. Keep public docs honest on `main` before you tag or announce a release.
 2. Tin Lobster configures the **host**, not OpenClaw channel/model secrets.
 3. Prefer linking official OpenClaw docs over copying long upstream prose.
 4. Teach **OpenClaw’s own** doctor/audit/update tools; host scripts stay complementary.

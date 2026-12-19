@@ -644,9 +644,12 @@ ensure_git_installed() {
   log "git available: $(git --version | head -n1)"
 }
 
-# OpenClaw Node release contract (per `npm view openclaw@2026.9.4 engines` as of 2026-09):
-#   supported floors: 24.16.0+ (<25), 26.1.0+
+# OpenClaw Node release contract (per `npm view openclaw@2026.12.15 engines` +
+# docs.openclaw.ai/install/node as of 2026-12):
+#   admission floors (hard): 24.16.0+ (<25), 26.1.0+
 #   Node 22.x, 23.x, and 25.x are unsupported
+#   security *recommended* floors (warn only): 24.24.0+ on 24.x, 26.15.1+ on 26.x
+#   Node 26 is recommended when practical; Linux/Tin Lobster defaults stay on NodeSource 24.x LTS
 openclaw_node_version_supported() {
   local raw="${1:-}"
   local major minor patch
@@ -682,6 +685,48 @@ EOF
   esac
 }
 
+# Returns 0 if version meets OpenClaw *recommended security* floors (warn path only).
+openclaw_node_version_security_recommended() {
+  local raw="${1:-}"
+  local major minor patch
+  raw="${raw#v}"
+  IFS=. read -r major minor patch _ <<EOF
+${raw}
+EOF
+  major="${major:-0}"
+  minor="${minor:-0}"
+  patch="${patch%%[!0-9]*}"
+  patch="${patch:-0}"
+
+  case "$major" in
+    24)
+      [[ "$minor" -gt 24 ]] && return 0
+      [[ "$minor" -eq 24 && "$patch" -ge 0 ]] && return 0
+      return 1
+      ;;
+    26)
+      [[ "$minor" -gt 15 ]] && return 0
+      [[ "$minor" -eq 15 && "$patch" -ge 1 ]] && return 0
+      return 1
+      ;;
+    *)
+      # Newer majors: treat as meeting the "recommended" bar for this check.
+      [[ "$major" -gt 26 ]] && return 0
+      return 1
+      ;;
+  esac
+}
+
+warn_openclaw_node_security_floor() {
+  local ver="${1:-}"
+  openclaw_node_version_supported "$ver" || return 0
+  if openclaw_node_version_security_recommended "$ver"; then
+    return 0
+  fi
+  warn "Node.js ${ver} is admitted by OpenClaw but below the *recommended security* floors (24.24.0+ on 24.x, or 26.15.1+ on 26.x)."
+  warn "OpenClaw doctor / update / security audit may report this. Prefer a patched Node when practical: https://docs.openclaw.ai/install/node"
+}
+
 npm_supports_allow_scripts_flag() {
   local ver major minor
   ver="$(npm --version 2>/dev/null || true)"
@@ -704,8 +749,9 @@ install_node_24() {
     local current
     current="$(node --version)"
     if openclaw_node_version_supported "$current"; then
-      log "Node.js ${current} already satisfies OpenClaw requirement"
+      log "Node.js ${current} already satisfies OpenClaw admission floors"
       log "OpenClaw currently recommends Node 26 when practical; ${current} remains supported."
+      warn_openclaw_node_security_floor "$current"
       log "Upgrading npm to latest..."
       if [[ "$DRY_RUN" != "1" ]]; then
         npm install -g npm@latest > /tmp/tin-lobster-npm-upgrade.log 2>&1 || log "WARN: npm upgrade failed (non-fatal)"
@@ -739,8 +785,9 @@ install_node_24() {
   if ! openclaw_node_version_supported "$installed"; then
     die "Node.js ${installed} is not in OpenClaw's supported set (need 24.16+ or 26.1+; Node 22, 23, and 25 unsupported)"
   fi
-  log "Node.js ${installed} OK for OpenClaw (24.16+ / 26.1+; 22, 23, and 25 unsupported)"
+  log "Node.js ${installed} OK for OpenClaw admission (24.16+ / 26.1+; 22, 23, and 25 unsupported)"
   log "OpenClaw currently recommends Node 26 when practical; Tin Lobster defaults to the Node 24 LTS line."
+  warn_openclaw_node_security_floor "$installed"
   log "Upgrading npm to latest..."
   npm install -g npm@latest > /tmp/tin-lobster-npm-upgrade.log 2>&1 || log "WARN: npm upgrade failed (non-fatal)"
 }
@@ -1284,6 +1331,7 @@ printf '\n'
 printf '  Next step:   sudo -iu ${BOT_USER}\n'
 printf '               (switches you to the bot account)\n'
 printf '  Then run:    openclaw onboard --install-daemon\n'
+printf '  (Classic path installs the background service. Fresh installs may also offer Quick start → dashboard.)\n'
 printf '\n'
 MOTD_SCRIPT
 }

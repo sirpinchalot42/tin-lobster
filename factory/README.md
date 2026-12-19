@@ -12,7 +12,7 @@
   Proxmox host prep → Ubuntu guest stamp → SSH → bootstrap-tin-lobster.sh
                                                       │
                                                       ▼
-                                               openclaw onboard  (you)
+                                      openclaw onboard --install-daemon  (you)
 ```
 
 DIY without Proxmox: ignore this folder; use root bootstrap on any Ubuntu VM.
@@ -36,7 +36,17 @@ That will:
 3. Create (or `--force` / `--restamp` replace) VM **tin-lobster-01**
 4. SSH in as `lobsteradmin`, copy **this repo checkout**, run **`bootstrap-tin-lobster.sh`**
 
-Still **manual**: `openclaw onboard` (model provider / channels / identity).
+Still **manual**: `openclaw onboard --install-daemon` (classic path + daemon; model / channels / identity).
+Fresh OpenClaw installs may also offer **Quick start** → dashboard; prefer classic on Tin Lobster.
+
+**OpenClaw contract (via bootstrap, not reimplemented here):**
+
+- Ubuntu **24.04** cloud guest (LTS)
+- Node admission **24.16+** or **26.1+** (22/23/25 refused); NodeSource **24.x** default
+- Recommended security floors **24.24.0+** / **26.15.1+** (bootstrap **warns** if below)
+- `openclaw@latest` with npm `--allow-scripts=openclaw` when required
+- After onboard: `openclaw doctor` · `openclaw security audit` · first backup
+- Docs: https://docs.openclaw.ai/install/node · https://docs.openclaw.ai/start/onboarding
 
 ## Useful modes
 
@@ -80,3 +90,18 @@ The matching **public** key must be in `--sshkeys` (default root `authorized_key
 - Core docs stay hypervisor-generic.
 - Proxmox-only automation lives under `factory/` only.
 - Factory **invokes** Tin Lobster; it does not redefine it.
+
+## After factory (human)
+
+```bash
+ssh lobsteradmin@<guest-ip>
+sudo -iu lobster
+export PATH="$HOME/.npm-global/bin:$PATH"
+openclaw onboard --install-daemon
+openclaw doctor
+openclaw security audit
+openclaw dashboard
+```
+
+Gateway stays loopback/closed in UFW by default — good for a family “planning & remembering” bot.
+Pair Telegram (or other channel) with allowlists; do not open the gateway to the public internet.

@@ -143,16 +143,20 @@ All remaining OpenClaw commands in this guide are run **as the bot user**.
 OpenClaw has moved first-run setup to a guided onboarding flow. Official
 reference: [Getting started](https://docs.openclaw.ai/start/getting-started).
 
-**OpenClaw 2.x** (package line `2026.8.x` and newer) keeps the same Tin Lobster
+**OpenClaw 2.x** (package line `2026.12.x` and current docs) keeps the same Tin Lobster
 host story, with a stronger **Control UI**, simpler first conversation, better
 memory continuity, and optional multiplayer / cloud-worker sessions. You do
 **not** need those advanced features on day one.
 
-Recommended:
+Recommended (classic path — installs the background gateway service):
 
 ```bash
 openclaw onboard --install-daemon
 ```
+
+Fresh OpenClaw installs may also offer **Quick start** (detect provider → dashboard).
+On a Tin Lobster host prefer **classic** / `--install-daemon`. Official:
+https://docs.openclaw.ai/start/onboarding
 
 That walks you through:
 

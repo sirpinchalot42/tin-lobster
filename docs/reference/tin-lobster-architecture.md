@@ -3,7 +3,7 @@
 **Visual (README embed):** ![architecture](./tin-lobster-architecture.svg)
 
 **Standalone HTML page:** download or open [`tin-lobster-architecture.html`](./tin-lobster-architecture.html) **as a local file** in your browser.  
-Opening it through GitHub’s file browser only shows source code — that is expected.
+Opening it through a git host file browser only shows source code — that is expected.
 
 ## One-sentence stack
 

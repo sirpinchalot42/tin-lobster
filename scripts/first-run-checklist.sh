@@ -40,6 +40,7 @@ Gateway:  ${PORT}
 
 2. Run OpenClaw onboarding (enter secrets only here):
    openclaw onboard --install-daemon
+   # classic path + daemon; Quick start is also offered upstream on fresh installs
 
 3. During onboarding, prefer safe defaults:
    - gateway mode: local / loopback
@@ -57,6 +58,7 @@ Gateway:  ${PORT}
 5. Run OpenClaw doctor + security audit:
    openclaw doctor
    openclaw security audit
+   node --version   # admission 24.16+/26.1+; prefer security floors 24.24+/26.15.1+
    # Before Tailscale Serve, LAN bind, reverse proxy, or multi-person DMs:
    openclaw security audit --deep
    # After major OpenClaw upgrades, review repairs intentionally:

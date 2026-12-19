@@ -9,6 +9,9 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ### Changed
 
+- OpenClaw alignment (2026-12): admission Node floors 24.16+/26.1+ unchanged; **warn** when below recommended security floors 24.24.0+ / 26.15.1+
+- Docs: onboard `--install-daemon` = classic daemon path; Quick start also exists upstream
+- upstream-watch: track Node security floors + 2026.12.x release line
 - Docs: clarify architecture HTML is open-locally (git host source view shows code); SVG remains the README embed
 
 ### Added

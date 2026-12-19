@@ -12,7 +12,7 @@
 #
 # Flow:
 #   host prep → stamp Ubuntu guest → SSH → bootstrap-tin-lobster.sh
-#   (openclaw onboard still needs a human / model key)
+#   (openclaw onboard --install-daemon still needs a human / model key)
 set -euo pipefail
 
 # This script lives in <repo>/factory/ — prefer provisioning the same checkout
@@ -103,7 +103,9 @@ Common:
   --yes                 Non-interactive
   -h, --help            Help
 
-Still manual after factory: openclaw onboard (model/channel identity).
+Still manual after factory: openclaw onboard --install-daemon (classic; model/channel identity).
+Node/OpenClaw floors come from bootstrap-tin-lobster.sh (admission 24.16+/26.1+;
+warn below recommended security 24.24+/26.15.1+). Guest image: Ubuntu 24.04 LTS cloud.
 USAGE
 }
 
@@ -491,7 +493,10 @@ else
 fi
 REMOTE
   log "Tin Lobster bootstrap finished on ${GUEST_IP}"
+  log "OpenClaw CLI is on the guest bot user PATH (~/.npm-global/bin)."
+  log "Next: ssh in → sudo -iu ${BOT_USER} → openclaw onboard --install-daemon"
 }
+
 
 # ---------------------------------------------------------------------------
 # main
@@ -516,7 +521,14 @@ Next (still manual — model/channel identity):
   ssh ${CIUSER}@${GUEST_IP:-<guest-ip>}
   sudo -iu ${BOT_USER}
   export PATH="\$HOME/.npm-global/bin:\$PATH"
-  openclaw onboard
+  openclaw --version
+  node --version   # admission 24.16+/26.1+; prefer security floors 24.24+/26.15.1+
+  openclaw onboard --install-daemon   # classic path + background service
+  # Fresh installs may also offer Quick start → dashboard; prefer classic on Tin Lobster.
+  openclaw doctor
+  openclaw security audit
+  openclaw dashboard    # first chat in Control UI when ready
+  # optional: openclaw backup create
 
 Re-stamp appliance:
   bash factory/proxmox-factory.sh --restamp --yes --ip ... --gw ...

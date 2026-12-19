@@ -130,7 +130,7 @@ Open work:
 - [ ] Test backup/restore end-to-end on a disposable VM.
 - [ ] Run cloud, local LAN, and Tailscale path tests.
 - [x] Secrets scrub of published tree before first public push.
-- [x] Do not publish internal process or private infrastructure history.
+- [x] Do not publish internal process or private infrastructure details.
 
 ## Principle
 

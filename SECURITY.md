@@ -66,6 +66,7 @@ If the issue is in OpenClaw upstream, report it to the OpenClaw project.
 1. Prefer SSH keys; use `--harden-ssh` only after key login works.
 2. Keep channel tokens and model API keys out of shell history and chat.
 3. After onboard: `openclaw doctor` and `openclaw security audit`.
+3b. Prefer Node at or above OpenClaw recommended security floors (24.24.0+ / 26.15.1+) when practical — see https://docs.openclaw.ai/install/node
 4. Run `scripts/secrets-check.sh` after first setup and before sharing logs.
 5. Treat backups as sensitive; verify restores on a disposable host.
 6. Use Tailscale (or equivalent private mesh) instead of public gateway ports.

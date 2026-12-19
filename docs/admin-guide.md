@@ -210,16 +210,16 @@ Official references:
 
 ## OpenClaw alignment
 
-Aligned to **OpenClaw 2.x** (`2026.8.x` line and current docs). Tin Lobster still
+Aligned to **OpenClaw 2.x** (`2026.12.x` line and current docs). Tin Lobster still
 owns the **host shell**; OpenClaw owns agent brain, channels, memory, and optional
 multiplayer/cloud placement.
 
 | Concern | Tin Lobster | OpenClaw |
 |---------|-------------|----------|
 | OS user split, UFW, SSH profiles | yes | n/a |
-| Node runtime floors | enforces supported set | requires 24.16+ / 26.1+ (26 recommended; 22, 23, 25 unsupported) |
+| Node runtime floors | enforces admission set + security warn | admission 24.16+ / 26.1+ (22/23/25 unsupported); **recommended security** 24.24.0+ / 26.15.1+ (warn only); Node 26 recommended when practical |
 | CLI install | `npm install -g openclaw@latest` (+ `--allow-scripts=openclaw` when npm needs it) | same contract in install docs |
-| First-run brain setup | points you here | `openclaw onboard --install-daemon` |
+| First-run brain setup | points you here | `openclaw onboard --install-daemon` (classic + daemon; Quick start also exists upstream) |
 | First conversation surface | documents | Control UI via `openclaw dashboard` (chat-first in 2.x) |
 | Day-two package updates | documents | prefer `openclaw update` |
 | Posture checks | host validate + secrets-check | `openclaw doctor` (+ optional `--fix`), `openclaw security audit` |
