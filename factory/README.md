@@ -27,6 +27,9 @@ cd tin-lobster
 
 bash factory/proxmox-factory.sh --yes \
   --ip 192.168.1.190/24 --gw 192.168.1.254
+
+`--ip` = guest **CIDR** (host/mask). `--gw` = gateway **bare IPv4 only** (no `/24`).
+Discover gateway: `ip route | awk '/default/ {print $3; exit}'`.
 ```
 
 That will:

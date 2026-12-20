@@ -158,14 +158,47 @@ need_bootstrap() {
 [[ "$(id -u)" -eq 0 ]] || die "Run as root on the Proxmox host"
 command -v pveversion >/dev/null 2>&1 || die "pveversion not found — is this a Proxmox host?"
 
+# IPv4 helpers (fail before qm with a clear message)
+is_ipv4() {
+  local ip="$1"
+  [[ "$ip" =~ ^([0-9]{1,3}\.){3}[0-9]{1,3}$ ]] || return 1
+  local o
+  IFS=. read -r a b c d <<<"$ip" || return 1
+  for o in "$a" "$b" "$c" "$d"; do
+    [[ "$o" =~ ^[0-9]+$ ]] || return 1
+    ((10#$o >= 0 && 10#$o <= 255)) || return 1
+  done
+  return 0
+}
+
 if [[ "$IPCONFIG" != "ip=dhcp" ]]; then
   [[ -n "$GW" ]] || die "--gw required with --ip"
-  IPCONFIG="${IPCONFIG},gw=${GW}"
+  # Strip accidental whitespace
+  GW="${GW// /}"
+  ip_spec="${IPCONFIG#ip=}"
+  ip_spec="${ip_spec// /}"
+  # Reject common mistakes early (Proxmox only says "invalid format")
+  if [[ "$GW" == */* ]]; then
+    die "--gw must be a bare IPv4 address (no CIDR). Got: ${GW}  — example: --gw 192.168.1.1"
+  fi
+  if ! is_ipv4 "$GW"; then
+    die "--gw must be a valid IPv4 address. Got: ${GW}  — example: --gw 192.168.1.1 (not a hostname or placeholder)"
+  fi
+  if [[ "$ip_spec" != */* ]]; then
+    die "--ip must be CIDR form host/mask. Got: ${ip_spec}  — example: --ip 192.168.1.249/24"
+  fi
+  guest_only="${ip_spec%%/*}"
+  mask="${ip_spec#*/}"
+  if ! is_ipv4 "$guest_only"; then
+    die "--ip host part is not a valid IPv4. Got: ${ip_spec}"
+  fi
+  if ! [[ "$mask" =~ ^[0-9]+$ ]] || ((10#$mask < 1 || 10#$mask > 32)); then
+    die "--ip prefix must be 1-32. Got: ${ip_spec}"
+  fi
+  IPCONFIG="ip=${guest_only}/${mask},gw=${GW}"
   if [[ -z "$GUEST_IP" ]]; then
     # ip=192.168.1.190/24,gw=... → 192.168.1.190
-    GUEST_IP="${IPCONFIG#ip=}"
-    GUEST_IP="${GUEST_IP%%/*}"
-    GUEST_IP="${GUEST_IP%%,*}"
+    GUEST_IP="$guest_only"
   fi
   if [[ -z "$SSH_CIDR" ]]; then
     # 192.168.1.190/24 → 192.168.1.0/24 rough: use /24 of guest
