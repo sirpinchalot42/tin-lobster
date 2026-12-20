@@ -605,16 +605,35 @@ apply_guest_identity() {
   wait_for_ssh
   resolve_ssh_identity
   log "Setting guest hostname to ${GUEST_HOSTNAME}"
-  ssh_guest "sudo hostnamectl set-hostname ${GUEST_HOSTNAME@Q} &&     sudo sed -i '/^10\.0\.0\.0/d' /etc/hosts 2>/dev/null || true;     if ! grep -q ${GUEST_HOSTNAME@Q} /etc/hosts 2>/dev/null; then       echo '127.0.1.1 ${GUEST_HOSTNAME}' | sudo tee -a /etc/hosts >/dev/null;     fi"
+  ssh_guest "bash -s" <<HOSTEOF
+set -euo pipefail
+sudo hostnamectl set-hostname ${GUEST_HOSTNAME@Q}
+if ! grep -qF " ${GUEST_HOSTNAME}" /etc/hosts 2>/dev/null; then
+  echo "127.0.1.1 ${GUEST_HOSTNAME}" | sudo tee -a /etc/hosts >/dev/null
+fi
+HOSTEOF
 
   if [[ -n "$ADMIN_PASSWORD" ]]; then
     log "Applying admin password for ${CIUSER} via chpasswd (not logged)"
-    # stdin only — password must not appear on argv of ssh remote command
-    if ! printf '%s:%s\n' "$CIUSER" "$ADMIN_PASSWORD" | ssh_guest "sudo chpasswd"; then
+    # stdin only — password must not appear on argv of the remote command
+    resolve_ssh_identity
+    _ssh_pw_args=(
+      -o BatchMode=yes
+      -o StrictHostKeyChecking=accept-new
+      -o UserKnownHostsFile=/var/tmp/tin-lobster-factory-known_hosts
+      -o ConnectTimeout=8
+      -o LogLevel=ERROR
+    )
+    if [[ -n "$SSH_IDENTITY" ]]; then
+      _ssh_pw_args+=(-i "$SSH_IDENTITY")
+    fi
+    if ! printf '%s:%s\n' "$CIUSER" "$ADMIN_PASSWORD" | ssh "${_ssh_pw_args[@]}" "${CIUSER}@${GUEST_IP}" "sudo chpasswd"; then
       ADMIN_PASSWORD=""
+      unset _ssh_pw_args
       die "Failed to set admin password via chpasswd"
     fi
     ADMIN_PASSWORD=""
+    unset _ssh_pw_args
     log "Admin password set; secret cleared from factory memory"
   fi
 }
@@ -683,6 +702,11 @@ else
   exit 1
 fi
 REMOTE
+  # Host-side confirmation (remote already exits non-zero if missing)
+  if ! ssh_guest "id ${BOT_USER@Q} >/dev/null"; then
+    die "Bootstrap finished but bot user '${BOT_USER}' is missing on guest — Tin Lobster user was not created"
+  fi
+  log "Bot user verified on guest: ${BOT_USER}"
   log "Tin Lobster bootstrap finished on ${GUEST_IP}"
   log "OpenClaw CLI is on the guest bot user PATH (~/.npm-global/bin)."
   # Best-effort: confirm guest agent answers from the host (non-fatal).
