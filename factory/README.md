@@ -17,7 +17,37 @@
 
 DIY without Proxmox: ignore this folder; use root bootstrap on any Ubuntu VM.
 
+## Interactive wizard (recommended first run)
+
+Run **without** `--yes` on the Proxmox host:
+
+```bash
+bash factory/proxmox-factory.sh
+```
+
+You will be asked for:
+
+| Prompt | Meaning |
+|--------|---------|
+| Guest hostname | Linux hostname inside the VM |
+| VM name | Proxmox label |
+| Admin user | SSH + sudo (default `lobsteradmin`) |
+| Bot / personality user | Owns OpenClaw; **no SSH** (default `lobster`) |
+| Static IP / gateway | Or DHCP |
+| Admin password | Optional |
+
+### Password security
+
+- Input uses **hidden** `read -s` (not echoed).
+- Secret stays **in memory only**, applied with `chpasswd` over SSH **stdin** (not on the remote argv).
+- **Not** written into Proxmox cloud-init / `qm config` (those are readable on the host).
+- Cleared before the script exits.
+- Empty password = **SSH keys only** (still the preferred default).
+- Automation: `--admin-password-fd N` (read once from that fd). Do **not** put passwords on the command line or in shell history.
+- `--ask-password` + `--yes` is rejected (no safe TTY flow).
+
 ## One command (appliance)
+
 
 On the **Proxmox host** as root (after Proxmox is installed and your SSH pubkey is in `/root/.ssh/authorized_keys`):
 

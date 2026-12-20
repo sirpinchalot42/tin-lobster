@@ -49,6 +49,10 @@ SSH_CIDR=""
 TIN_LOBSTER_GIT=""  # empty = copy REPO_ROOT to guest; or pass a git URL
 BOOTSTRAP_EXTRA=()
 SSH_WAIT_SECS=300
+GUEST_HOSTNAME=""          # Linux hostname inside guest (default: VM_NAME)
+ADMIN_PASSWORD=""          # optional; never logged; cleared after apply
+ASK_PASSWORD=0             # 1 = prompt with read -s (interactive)
+PASSWORD_FD=""             # or read secret from FD (automation)
 
 usage() {
   cat <<'USAGE'
@@ -86,14 +90,17 @@ Stamp:
   --sshkeys <path>      Public keys to inject (default: /root/.ssh/authorized_keys)
   --ssh-identity <path> Private key for factory→guest SSH (default: auto)
   --ip <cidr>           Static IP e.g. 192.168.1.190/24 (default: dhcp)
-  --gw <ip>             Gateway (required with --ip)
+  --gw <ip>             Gateway bare IPv4 (required with --ip; no /cidr)
   --guest-ip <ip>       Guest IP override (else derived from --ip or discovery)
+  --hostname <name>     Guest Linux hostname (default: VM name)
   --cloudimg <path>     Cloud image path
   --force               Destroy existing VMID before stamp
+  --ask-password        Prompt for admin login password (hidden; not stored in qm config)
+  --admin-password-fd N Read admin password from file descriptor N (non-interactive)
 
 Tin Lobster bootstrap (on guest):
   --skip-bootstrap      Stop after guest is up (no Tin Lobster install)
-  --bot-user <name>     Bot user (default: lobster)
+  --bot-user <name>     Bot / "personality" Linux user — owns OpenClaw (default: lobster)
   --access-profile <p>  local-lan|tailnet|cloud (default: local-lan)
   --ssh-cidr <cidr>     UFW SSH allow (default: guess from --ip or 192.168.0.0/16)
   --tin-lobster-git <url>  Git URL for guest (default: copy this checkout)
@@ -136,8 +143,11 @@ while [[ $# -gt 0 ]]; do
     --ip) IPCONFIG="ip=${2:-}"; shift 2 ;;
     --gw) GW="${2:-}"; shift 2 ;;
     --guest-ip) GUEST_IP="${2:-}"; shift 2 ;;
+    --hostname) GUEST_HOSTNAME="${2:-}"; shift 2 ;;
     --cloudimg) CLOUDIMG="${2:-}"; shift 2 ;;
     --force) FORCE=1; shift ;;
+    --ask-password) ASK_PASSWORD=1; shift ;;
+    --admin-password-fd) PASSWORD_FD="${2:-}"; shift 2 ;;
     --bot-user) BOT_USER="${2:-}"; shift 2 ;;
     --access-profile) ACCESS_PROFILE="${2:-}"; shift 2 ;;
     --ssh-cidr) SSH_CIDR="${2:-}"; shift 2 ;;
@@ -171,56 +181,173 @@ is_ipv4() {
   return 0
 }
 
-if [[ "$IPCONFIG" != "ip=dhcp" ]]; then
-  [[ -n "$GW" ]] || die "--gw required with --ip"
-  # Strip accidental whitespace
-  GW="${GW// /}"
-  ip_spec="${IPCONFIG#ip=}"
-  ip_spec="${ip_spec// /}"
-  # Reject common mistakes early (Proxmox only says "invalid format")
-  if [[ "$GW" == */* ]]; then
-    die "--gw must be a bare IPv4 address (no CIDR). Got: ${GW}  — example: --gw 192.168.1.1"
+valid_hostname() {
+  local h="$1"
+  [[ "$h" =~ ^[a-zA-Z0-9]([a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?$ ]]
+}
+
+valid_username() {
+  local u="$1"
+  [[ "$u" =~ ^[a-z_][a-z0-9_-]{0,31}$ ]]
+}
+
+read_admin_password_secret() {
+  # Secure-ish capture: no echo, not written to disk/qm config, cleared after apply.
+  # Prefer keys; password is convenience for console/SSH password auth.
+  local p1="" p2=""
+  if [[ -n "$PASSWORD_FD" ]]; then
+    [[ "$PASSWORD_FD" =~ ^[0-9]+$ ]] || die "--admin-password-fd must be a number"
+    IFS= read -r -u "$PASSWORD_FD" p1 || die "failed reading password from fd ${PASSWORD_FD}"
+    ADMIN_PASSWORD="$p1"
+    p1=""
+    return 0
   fi
-  if ! is_ipv4 "$GW"; then
-    die "--gw must be a valid IPv4 address. Got: ${GW}  — example: --gw 192.168.1.1 (not a hostname or placeholder)"
+  if [[ ! -t 0 ]]; then
+    die "Password prompt needs a TTY (or pass --admin-password-fd N). Refusing to read a secret from a pipe."
   fi
-  if [[ "$ip_spec" != */* ]]; then
-    die "--ip must be CIDR form host/mask. Got: ${ip_spec}  — example: --ip 192.168.1.249/24"
+  # Avoid shell history for this session moment
+  set +o history 2>/dev/null || true
+  printf 'Admin (%s) login password (input hidden; empty=keys only): ' "$CIUSER"
+  IFS= read -r -s p1 || true
+  printf '\n'
+  if [[ -z "$p1" ]]; then
+    ADMIN_PASSWORD=""
+    set -o history 2>/dev/null || true
+    log "No admin password set — SSH keys only"
+    return 0
   fi
-  guest_only="${ip_spec%%/*}"
-  mask="${ip_spec#*/}"
-  if ! is_ipv4 "$guest_only"; then
-    die "--ip host part is not a valid IPv4. Got: ${ip_spec}"
+  printf 'Confirm password: '
+  IFS= read -r -s p2 || true
+  printf '\n'
+  set -o history 2>/dev/null || true
+  if [[ "$p1" != "$p2" ]]; then
+    p1=""; p2=""
+    die "Passwords did not match"
   fi
-  if ! [[ "$mask" =~ ^[0-9]+$ ]] || ((10#$mask < 1 || 10#$mask > 32)); then
-    die "--ip prefix must be 1-32. Got: ${ip_spec}"
+  if [[ ${#p1} -lt 8 ]]; then
+    p1=""; p2=""
+    die "Password too short (min 8). Or leave empty for keys-only."
   fi
-  IPCONFIG="ip=${guest_only}/${mask},gw=${GW}"
-  if [[ -z "$GUEST_IP" ]]; then
-    # ip=192.168.1.190/24,gw=... → 192.168.1.190
-    GUEST_IP="$guest_only"
-  fi
-  if [[ -z "$SSH_CIDR" ]]; then
-    # 192.168.1.190/24 → 192.168.1.0/24 rough: use /24 of guest
-    local_ip="$GUEST_IP"
-    IFS=. read -r a b c _ <<<"$local_ip" || true
-    if [[ -n "${a:-}" && -n "${b:-}" && -n "${c:-}" ]]; then
-      SSH_CIDR="${a}.${b}.${c}.0/24"
+  ADMIN_PASSWORD="$p1"
+  p1=""; p2=""
+  log "Admin password captured in memory only (will apply over SSH after guest is up; not stored in Proxmox cloud-init)"
+}
+
+prompt_factory_wizard() {
+  # Interactive questions at the start so appliance builds are intentional.
+  printf '\n========== Tin Lobster factory setup ==========\n'
+  printf 'Proxmox floor → Ubuntu guest → bootstrap. Ctrl-C to abort.\n\n'
+
+  local def_hn answer def_ip def_gw
+  def_hn="${GUEST_HOSTNAME:-$VM_NAME}"
+
+  printf 'Guest Linux hostname [%s]: ' "$def_hn"
+  read -r answer || true
+  GUEST_HOSTNAME="${answer:-$def_hn}"
+  valid_hostname "$GUEST_HOSTNAME" || die "Invalid hostname: ${GUEST_HOSTNAME}"
+
+  printf 'Proxmox VM name [%s]: ' "$VM_NAME"
+  read -r answer || true
+  VM_NAME="${answer:-$VM_NAME}"
+
+  printf 'Admin Linux user (SSH + sudo) [%s]: ' "$CIUSER"
+  read -r answer || true
+  CIUSER="${answer:-$CIUSER}"
+  valid_username "$CIUSER" || die "Invalid admin user: ${CIUSER}"
+
+  printf 'Bot / personality Linux user (owns OpenClaw, no SSH) [%s]: ' "$BOT_USER"
+  read -r answer || true
+  BOT_USER="${answer:-$BOT_USER}"
+  valid_username "$BOT_USER" || die "Invalid bot user: ${BOT_USER}"
+  [[ "$CIUSER" != "$BOT_USER" ]] || die "Admin and bot users must be different"
+
+  if [[ "$IPCONFIG" == "ip=dhcp" ]]; then
+    def_gw="$(ip route 2>/dev/null | awk '/default/ {print $3; exit}')"
+    printf 'Guest static IP CIDR (empty=dhcp) e.g. 192.168.1.249/24: '
+    read -r answer || true
+    if [[ -n "${answer:-}" ]]; then
+      IPCONFIG="ip=${answer}"
+      printf 'Gateway bare IPv4 [%s]: ' "${GW:-$def_gw}"
+      read -r answer || true
+      GW="${answer:-${GW:-$def_gw}}"
     fi
   fi
+
+  printf 'Set a password for admin user %s? (SSH keys still work) [y/N]: ' "$CIUSER"
+  read -r answer || true
+  if [[ "$answer" == "y" || "$answer" == "Y" ]]; then
+    ASK_PASSWORD=1
+  fi
+
+  if [[ "$ASK_PASSWORD" == "1" || -n "$PASSWORD_FD" ]]; then
+    read_admin_password_secret
+  fi
+
+  printf '\n--- Summary ---\n'
+  printf '  mode=%s  vmid=%s  vm_name=%s\n' "$MODE" "$VMID" "$VM_NAME"
+  printf '  hostname=%s  admin=%s  bot=%s\n' "$GUEST_HOSTNAME" "$CIUSER" "$BOT_USER"
+  printf '  ipconfig=%s\n' "$IPCONFIG"
+  printf '  admin_password=%s\n' "$([[ -n "$ADMIN_PASSWORD" ]] && echo set-in-memory || echo none-keys-only)"
+  printf '  bootstrap=%s  force=%s\n' "$(need_bootstrap && echo yes || echo no)" "$FORCE"
+  printf 'Continue? [y/N] '
+  read -r answer || true
+  [[ "$answer" == "y" || "$answer" == "Y" ]] || die "Aborted"
+  printf '==============================================\n\n'
+}
+
+# Re-validate ip/gw if wizard filled them
+apply_ipconfig_rules() {
+  if [[ "$IPCONFIG" != "ip=dhcp" ]]; then
+    [[ -n "$GW" ]] || die "--gw required with --ip"
+    GW="${GW// /}"
+    local ip_spec="${IPCONFIG#ip=}"
+    ip_spec="${ip_spec// /}"
+    if [[ "$GW" == */* ]]; then
+      die "--gw must be a bare IPv4 address (no CIDR). Got: ${GW}"
+    fi
+    is_ipv4 "$GW" || die "--gw must be a valid IPv4. Got: ${GW}"
+    [[ "$ip_spec" == */* ]] || die "--ip must be CIDR form. Got: ${ip_spec}"
+    local guest_only="${ip_spec%%/*}" mask="${ip_spec#*/}"
+    is_ipv4 "$guest_only" || die "--ip host part invalid: ${ip_spec}"
+    [[ "$mask" =~ ^[0-9]+$ ]] && ((10#$mask >= 1 && 10#$mask <= 32)) || die "--ip prefix invalid: ${ip_spec}"
+    IPCONFIG="ip=${guest_only}/${mask},gw=${GW}"
+    if [[ -z "$GUEST_IP" ]]; then
+      GUEST_IP="$guest_only"
+    fi
+    if [[ -z "$SSH_CIDR" ]]; then
+      local a b c _
+      IFS=. read -r a b c _ <<<"$GUEST_IP" || true
+      if [[ -n "${a:-}" && -n "${b:-}" && -n "${c:-}" ]]; then
+        SSH_CIDR="${a}.${b}.${c}.0/24"
+      fi
+    fi
+  fi
+  [[ -n "$SSH_CIDR" ]] || SSH_CIDR="192.168.0.0/16"
+}
+
+# Defaults after flags
+[[ -n "$GUEST_HOSTNAME" ]] || GUEST_HOSTNAME="$VM_NAME"
+valid_username "$CIUSER" || die "Invalid admin user (--ciuser): ${CIUSER}"
+valid_username "$BOT_USER" || die "Invalid bot user (--bot-user): ${BOT_USER}"
+[[ "$CIUSER" != "$BOT_USER" ]] || die "admin and bot users must differ"
+valid_hostname "$GUEST_HOSTNAME" || die "Invalid --hostname: ${GUEST_HOSTNAME}"
+
+if [[ -n "$PASSWORD_FD" ]]; then
+  read_admin_password_secret
+elif [[ "$ASK_PASSWORD" == "1" && "$ASSUME_YES" == "1" ]]; then
+  die "--ask-password cannot be combined with --yes (no TTY flow). Use --admin-password-fd or run without --yes."
 fi
-[[ -n "$SSH_CIDR" ]] || SSH_CIDR="192.168.0.0/16"
 
 if [[ "$ASSUME_YES" != "1" ]]; then
-  printf '\nProxmox factory mode=%s host=%s stamp=%s bootstrap=%s force=%s\n' \
-    "$MODE" \
-    "$(need_host && echo yes || echo no)" \
-    "$(need_stamp && echo yes || echo no)" \
-    "$(need_bootstrap && echo yes || echo no)" \
-    "$FORCE"
-  printf 'Continue? [y/N] '
-  read -r ans
-  [[ "$ans" == "y" || "$ans" == "Y" ]] || die "Aborted"
+  prompt_factory_wizard
+  apply_ipconfig_rules
+elif [[ "$ASK_PASSWORD" == "1" ]]; then
+  read_admin_password_secret
+fi
+
+# Apply IP rules for --yes path (wizard already called apply when interactive)
+if [[ "$ASSUME_YES" == "1" ]]; then
+  apply_ipconfig_rules
 fi
 
 # ---------------------------------------------------------------------------
@@ -473,8 +600,27 @@ wait_for_ssh() {
   done
 }
 
-bootstrap_tin_lobster() {
+apply_guest_identity() {
+  # Hostname + optional admin password (memory-only secret → chpasswd over SSH)
   wait_for_ssh
+  resolve_ssh_identity
+  log "Setting guest hostname to ${GUEST_HOSTNAME}"
+  ssh_guest "sudo hostnamectl set-hostname ${GUEST_HOSTNAME@Q} &&     sudo sed -i '/^10\.0\.0\.0/d' /etc/hosts 2>/dev/null || true;     if ! grep -q ${GUEST_HOSTNAME@Q} /etc/hosts 2>/dev/null; then       echo '127.0.1.1 ${GUEST_HOSTNAME}' | sudo tee -a /etc/hosts >/dev/null;     fi"
+
+  if [[ -n "$ADMIN_PASSWORD" ]]; then
+    log "Applying admin password for ${CIUSER} via chpasswd (not logged)"
+    # stdin only — password must not appear on argv of ssh remote command
+    if ! printf '%s:%s\n' "$CIUSER" "$ADMIN_PASSWORD" | ssh_guest "sudo chpasswd"; then
+      ADMIN_PASSWORD=""
+      die "Failed to set admin password via chpasswd"
+    fi
+    ADMIN_PASSWORD=""
+    log "Admin password set; secret cleared from factory memory"
+  fi
+}
+
+bootstrap_tin_lobster() {
+  apply_guest_identity
   log "Provisioning Tin Lobster on guest (bot=${BOT_USER} profile=${ACCESS_PROFILE} ssh-cidr=${SSH_CIDR})"
   resolve_ssh_identity
 
@@ -525,6 +671,11 @@ sudo bash bootstrap-tin-lobster.sh \\
   --ssh-cidr ${SSH_CIDR@Q} \\
   --yes
 sudo -iu ${BOT_USER@Q} bash -lc 'grep -q npm-global ~/.profile 2>/dev/null || echo "export PATH=\\"\\\$HOME/.npm-global/bin:\\\$PATH\\"" >> ~/.profile' || true
+if ! id ${BOT_USER@Q} >/dev/null 2>&1; then
+  echo BOOTSTRAP_BOT_USER_MISSING
+  exit 1
+fi
+echo BOOTSTRAP_BOT_USER_OK
 if sudo -iu ${BOT_USER@Q} bash -lc 'export PATH="\$HOME/.npm-global/bin:\$PATH"; command -v openclaw && openclaw --version'; then
   echo BOOTSTRAP_OPENCLAW_OK
 else
@@ -555,13 +706,21 @@ if need_stamp; then
 fi
 if need_bootstrap; then
   bootstrap_tin_lobster
+elif need_stamp || [[ -n "$GUEST_IP" ]]; then
+  # stamp-only / identity-only: still set hostname + optional password
+  if [[ -n "$ADMIN_PASSWORD" || -n "$GUEST_HOSTNAME" ]]; then
+    apply_guest_identity
+  fi
 fi
+# Never leave a password in the environment if something skipped apply
+ADMIN_PASSWORD=""  # final clear
+
 
 cat <<DONE
 
 [proxmox-factory] Done (mode=$MODE bootstrap=$(need_bootstrap && echo yes || echo no)).
 
-Guest: ${GUEST_IP:-unknown}  admin: ${CIUSER}  bot: ${BOT_USER}
+Guest: ${GUEST_IP:-unknown}  hostname: ${GUEST_HOSTNAME:-?}  admin: ${CIUSER}  bot: ${BOT_USER}
 Login: SSH keys only (no default password). Bot has no SSH.
 
 How to log in (from this Proxmox host):
