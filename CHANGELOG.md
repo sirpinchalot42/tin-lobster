@@ -12,11 +12,11 @@ and this project follows [Semantic Versioning](https://semver.org/).
 - OpenClaw alignment (2026-12): admission Node floors 24.16+/26.1+ unchanged; **warn** when below recommended security floors 24.24.0+ / 26.15.1+
 - Docs: onboard `--install-daemon` = classic daemon path; Quick start also exists upstream
 - upstream-watch: track Node security floors + 2026.12.x release line
-- Docs: clarify architecture HTML is open-locally (git host source view shows code); SVG remains the README embed
+- Docs: clarify architecture HTML is open-locally (GitHub source view shows code); SVG remains the README embed
 
 ### Added
 
-- Docs: embed Tin Lobster architecture SVG on README + design guide (HTML kept for full page)
+- Docs: embed Tin Lobster architecture SVG on README + design guide (GitHub-readable; HTML kept for full page)
 
 - Factory: copy **this checkout** to guest for bootstrap by default (not stale public git)
 
@@ -68,7 +68,7 @@ and this project follows [Semantic Versioning](https://semver.org/).
 
 ## [0.1.0-rc.1] - 2026-08-16
 
-First public release candidate.
+First public release candidate. Clean public history (no internal infrastructure history).
 
 ### Added
 

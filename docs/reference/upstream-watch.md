@@ -32,7 +32,7 @@ Do **not** wait for a user to hit a bootstrap failure in a workshop.
 
 ## Full pre-release checklist
 
-Run from a clean checkout of Tin Lobster `main`:
+Run from a clean checkout of Tin Lobster `main` :
 
 1. Read OpenClaw:
    - https://docs.openclaw.ai/
@@ -85,7 +85,7 @@ If any answer is yes → GitHub issue → small PR. No drive-by rewrites.
 
 ## Product rules that reduce thrash
 
-1. Keep public docs honest on `main` before you tag or announce a release.
+1. **public main stays accurate**; GitHub is a clean publish export after Mike approves.
 2. Tin Lobster configures the **host**, not OpenClaw channel/model secrets.
 3. Prefer linking official OpenClaw docs over copying long upstream prose.
 4. Teach **OpenClaw’s own** doctor/audit/update tools; host scripts stay complementary.

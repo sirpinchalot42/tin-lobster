@@ -127,7 +127,7 @@ PR — do not let workshop day be the first test.
 ## What stays out of this repo
 
 - personal bot memory and owner notes
-- private hostnames and internal-only URLs
+- homelab hostnames and internal infrastructure URLs
 - real API keys, tokens, backups
 - club ops / mailing lists
 

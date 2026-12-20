@@ -64,7 +64,7 @@ not the helper itself.
 
 *Your devices → private path (home LAN or Tailscale) → Ubuntu VM hardened by Tin Lobster → you (admin) + bot user → OpenClaw (gateway closed by default) → chat apps only with your permission.*
 
-The picture above is the **README embed** (renders on GitHub). Hosted “source” links to `.html` files show code — they do **not** run the page.
+The picture above is the **README embed** (works on GitHub). Git hosting “source” links to `.html` files show code, they do **not** run the page.
 
 - **Legend + plain English + Mermaid flow:** [docs/reference/tin-lobster-architecture.md](docs/reference/tin-lobster-architecture.md)  
 - **Full standalone page** (download or open the file locally in a browser — not via the repo file viewer): [docs/reference/tin-lobster-architecture.html](docs/reference/tin-lobster-architecture.html)
@@ -151,7 +151,7 @@ Clone the product, then run the setup wizard. Most people only need this:
 # 1) Get Tin Lobster
 # Public GitHub export (when published):
 git clone https://github.com/sirpinchalot42/tin-lobster.git tin-lobster
-cd tin-lobster
+# cd tin-lobster
 
 # 2) Optional: peek at the script
 less docs/user-manual.md

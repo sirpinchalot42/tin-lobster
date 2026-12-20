@@ -476,6 +476,13 @@ if command -v debconf-set-selections >/dev/null 2>&1; then
   echo 'postfix postfix/main_mailer_type select No configuration' | sudo debconf-set-selections || true
   echo 'postfix postfix/mailname string localhost' | sudo debconf-set-selections || true
 fi
+# QEMU guest agent: Proxmox sets --agent enabled=1 on the VM, but the Ubuntu
+# cloud image does not install the in-guest daemon. Without this, qm guest exec
+# / password resets from the host fail with "guest agent is not running".
+sudo apt-get update -qq
+sudo DEBIAN_FRONTEND=noninteractive apt-get install -y -qq qemu-guest-agent
+sudo systemctl enable --now qemu-guest-agent || true
+
 cd "\$HOME/tin-lobster"
 [[ -f bootstrap-tin-lobster.sh ]] || { echo "missing bootstrap-tin-lobster.sh"; exit 1; }
 sudo bash bootstrap-tin-lobster.sh \\
@@ -517,8 +524,10 @@ cat <<DONE
 
 Guest: ${GUEST_IP:-unknown}  user: ${CIUSER}  bot: ${BOT_USER}
 
-Next (still manual — model/channel identity):
-  ssh ${CIUSER}@${GUEST_IP:-<guest-ip>}
+Next (still manual — model/channel identity).
+  Login is SSH keys only (no password). lobster has no SSH — use sudo -iu.
+  From Proxmox: ssh -i /root/.ssh/id_ed25519 ${CIUSER}@${GUEST_IP:-<guest-ip>}
+  Or: ssh ${CIUSER}@${GUEST_IP:-<guest-ip>}   # if your agent has the key
   sudo -iu ${BOT_USER}
   export PATH="\$HOME/.npm-global/bin:\$PATH"
   openclaw --version

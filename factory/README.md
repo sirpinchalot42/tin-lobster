@@ -85,6 +85,43 @@ bash factory/proxmox-factory.sh --yes --skip-bootstrap --ip ... --gw ...
 Factory→guest SSH uses `--ssh-identity` or `/root/.ssh/id_ed25519` / `id_rsa`.  
 The matching **public** key must be in `--sshkeys` (default root `authorized_keys`).
 
+## QEMU guest agent
+
+Factory enables the agent **on the Proxmox VM config**. The guest must also run
+`qemu-guest-agent` (factory installs it during bootstrap). Until that service is
+up, `qm guest exec` / host-side password reset will say the agent is not running.
+Use SSH keys instead, or install/enable the package inside the guest once.
+
+## Logging in after factory (keys, not passwords)
+
+Cloud-init sets **no password** for the admin user. Password prompts will fail.
+
+| User | How |
+|------|-----|
+| **lobsteradmin** | SSH with a **private key** whose public half was in Proxmox `/root/.ssh/authorized_keys` when the guest was stamped (or added later). |
+| **lobster** | **No SSH.** After you are lobsteradmin: `sudo -iu lobster` |
+
+From the **Proxmox host** (usual first login):
+
+```bash
+ssh -i /root/.ssh/id_ed25519 lobsteradmin@<guest-ip>
+sudo -iu lobster
+export PATH="$HOME/.npm-global/bin:$PATH"
+```
+
+From your **laptop**: your pubkey must be in that same `authorized_keys` file *before* stamp, or append it to `~lobsteradmin/.ssh/authorized_keys` once you can reach the guest from Proxmox.
+
+Before first factory run on a vanilla host, ensure root has a keypair and the public key is authorized:
+
+```bash
+mkdir -p /root/.ssh && chmod 700 /root/.ssh
+[ -f /root/.ssh/id_ed25519 ] || ssh-keygen -t ed25519 -N '' -f /root/.ssh/id_ed25519
+grep -q "$(cat /root/.ssh/id_ed25519.pub)" /root/.ssh/authorized_keys 2>/dev/null ||   cat /root/.ssh/id_ed25519.pub >> /root/.ssh/authorized_keys
+chmod 600 /root/.ssh/authorized_keys
+# Also append your laptop pubkey so you can SSH without jumping through Proxmox.
+```
+
+
 ## Boundary
 
 - Core docs stay hypervisor-generic.

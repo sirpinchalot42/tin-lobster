@@ -94,7 +94,7 @@ Open work:
 - [x] Move audit files into either a private audit repo or a clearly marked
       `docs/audit/` area if they are safe to share.
 - [ ] Replace removed private files with generic examples or templates.
-- [x] Public GitHub history stays clean and product-focused.
+- [x] Public GitHub export uses a clean orphan history (internal infrastructure history stays private).
 
 ### 5. Docs manuals
 
@@ -130,7 +130,7 @@ Open work:
 - [ ] Test backup/restore end-to-end on a disposable VM.
 - [ ] Run cloud, local LAN, and Tailscale path tests.
 - [x] Secrets scrub of published tree before first public push.
-- [x] Do not publish internal process or private infrastructure details.
+- [x] Do not publish internal infrastructure history; orphan export only.
 
 ## Principle
 

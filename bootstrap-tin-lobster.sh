@@ -530,6 +530,31 @@ postfix postfix/mailname string localhost
 DEBCONF
 }
 
+
+# Proxmox/KVM: host may enable qemu agent; guest needs the package or qm guest * fails.
+install_qemu_guest_agent_if_vm() {
+  if [[ "${DRY_RUN:-0}" == "1" ]]; then
+    log "DRY RUN: would install qemu-guest-agent if KVM/QEMU"
+    return 0
+  fi
+  local virt=""
+  if command -v systemd-detect-virt >/dev/null 2>&1; then
+    virt="$(systemd-detect-virt 2>/dev/null || true)"
+  fi
+  case "${virt}" in
+    kvm|qemu)
+      log "Hypervisor ${virt}: ensuring qemu-guest-agent"
+      run apt-get install -y qemu-guest-agent
+      if command -v systemctl >/dev/null 2>&1; then
+        run systemctl enable --now qemu-guest-agent || warn "qemu-guest-agent enable failed"
+      fi
+      ;;
+    *)
+      log "Not KVM/QEMU (virt=${virt:-unknown}) — skip qemu-guest-agent"
+      ;;
+  esac
+}
+
 install_base_packages() {
   log "Updating package index..."
   run apt-get update -y -q
@@ -1731,6 +1756,7 @@ main() {
 
   log "Starting Tin Lobster bootstrap"
   install_base_packages
+  install_qemu_guest_agent_if_vm
   remove_unnecessary_packages
   disable_unused_services
   install_node_24

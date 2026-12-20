@@ -17,9 +17,9 @@ Tin Lobster documentation uses three main manuals plus small how-tos.
 
 | Doc | Purpose |
 |-----|---------|
-| [Architecture SVG](reference/tin-lobster-architecture.svg) | Nested diagram (README embed) |
+| [Architecture SVG](reference/tin-lobster-architecture.svg) | Nested diagram (README embed; works on GitHub) |
 | [Architecture notes](reference/tin-lobster-architecture.md) | Prose + Mermaid companion |
-| [Architecture HTML](reference/tin-lobster-architecture.html) | Standalone page — open the file locally (git host source view shows code only) |
+| [Architecture HTML](reference/tin-lobster-architecture.html) | Standalone page — open the file locally (repo source view shows code only) |
 | [Testing](reference/testing.md) | Release / disposable VM matrix |
 | [Upstream watch](reference/upstream-watch.md) | Stay aligned with OpenClaw docs/releases |
 | [SECURITY.md](../SECURITY.md) | Project security policy (root) |
