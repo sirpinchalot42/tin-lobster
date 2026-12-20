@@ -534,6 +534,12 @@ fi
 REMOTE
   log "Tin Lobster bootstrap finished on ${GUEST_IP}"
   log "OpenClaw CLI is on the guest bot user PATH (~/.npm-global/bin)."
+  # Best-effort: confirm guest agent answers from the host (non-fatal).
+  if command -v qm >/dev/null 2>&1 && qm agent "$VMID" ping >/dev/null 2>&1; then
+    log "QEMU guest agent: OK (qm agent ${VMID} ping)"
+  else
+    log "WARN: QEMU guest agent not answering yet — inside guest: sudo apt-get install -y qemu-guest-agent && sudo systemctl enable --now qemu-guest-agent"
+  fi
   log "Next: ssh in → sudo -iu ${BOT_USER} → openclaw onboard --install-daemon"
 }
 
@@ -555,29 +561,36 @@ cat <<DONE
 
 [proxmox-factory] Done (mode=$MODE bootstrap=$(need_bootstrap && echo yes || echo no)).
 
-Guest: ${GUEST_IP:-unknown}  user: ${CIUSER}  bot: ${BOT_USER}
+Guest: ${GUEST_IP:-unknown}  admin: ${CIUSER}  bot: ${BOT_USER}
+Login: SSH keys only (no default password). Bot has no SSH.
 
-Next (still manual — model/channel identity).
-  Login is SSH keys only (no password). lobster has no SSH — use sudo -iu.
-  From Proxmox: ssh -i /root/.ssh/id_ed25519 ${CIUSER}@${GUEST_IP:-<guest-ip>}
-  Or: ssh ${CIUSER}@${GUEST_IP:-<guest-ip>}   # if your agent has the key
+How to log in (from this Proxmox host):
+  ssh -i /root/.ssh/id_ed25519 ${CIUSER}@${GUEST_IP:-<guest-ip>}
+  # if that key path is wrong: ls /root/.ssh/id_* and pass -i explicitly
   sudo -iu ${BOT_USER}
   export PATH="\$HOME/.npm-global/bin:\$PATH"
+
+First-time OpenClaw (as ${BOT_USER}):
   openclaw --version
-  node --version   # admission 24.16+/26.1+; prefer security floors 24.24+/26.15.1+
-  openclaw onboard --install-daemon   # classic path + background service
-  # Fresh installs may also offer Quick start → dashboard; prefer classic on Tin Lobster.
+  node --version
+  openclaw onboard --install-daemon
   openclaw doctor
   openclaw security audit
-  openclaw dashboard    # first chat in Control UI when ready
-  # optional: openclaw backup create
+  openclaw dashboard
 
-Re-stamp appliance:
-  bash factory/proxmox-factory.sh --restamp --yes --ip ... --gw ...
+Optional password (after guest agent is up):
+  qm agent ${VMID} ping
+  qm guest exec ${VMID} -- bash -c 'echo "${CIUSER}:YOUR_PASS" | chpasswd'
+
+Laptop SSH: your pubkey must be in /root/.ssh/authorized_keys *before* stamp
+(or append it to ~${CIUSER}/.ssh/authorized_keys after logging in from Proxmox).
+
+Re-stamp:
+  bash factory/proxmox-factory.sh --restamp --yes --ip <guest/cidr> --gw <bare-ipv4>
 
 Host prep only:
   bash factory/proxmox-factory.sh --host-only --yes
 
-Bootstrap only (guest already up):
+Bootstrap only:
   bash factory/proxmox-factory.sh --bootstrap-only --yes --guest-ip ${GUEST_IP:-x.x.x.x}
 DONE
